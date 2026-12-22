@@ -74,13 +74,16 @@
         mid.append(el("div", (i.prio === 2 ? "! " : "") + i.title, "t"));
         mid.append(el("div", (i.subject ? i.subject + " - " : "") + fmt(i.due), "meta"));
         var bd = el("span", i.done ? "done" : L.countdown(i.due, now), badgeClass(k));
+        var ed = el("button", "\u270e", "del"); ed.type = "button";
+        ed.setAttribute("aria-label", "Edit: " + i.title);
+        ed.onclick = function () { startEdit(i); };
         var del = el("button", "\u00d7", "del"); del.type = "button";
         del.setAttribute("aria-label", "Delete: " + i.title);
         del.onclick = function () {
           items = items.filter(function (x) { return x.id !== i.id; });
           save(); render(); say("Deleted: " + i.title);
         };
-        li.append(cb, mid, bd, del);
+        li.append(cb, mid, bd, ed, del);
         ul.append(li);
       });
       host.append(ul);
@@ -89,6 +92,27 @@
   }
 
   function render() { renderNext(); renderFilters(); renderLists(); }
+
+  var editingId = null;
+  function startEdit(i) {
+    editingId = i.id;
+    $("title").value = i.title;
+    $("subject").value = i.subject || "";
+    var d = new Date(i.due), p = function (n) { return String(n).padStart(2, "0"); };
+    $("due").value = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+    $("prio").value = String(i.prio || 1);
+    $("submit").textContent = "Save changes";
+    $("cancelEdit").hidden = false;
+    say("Editing: " + i.title);
+    $("title").focus();
+  }
+  function stopEdit() {
+    editingId = null;
+    $("title").value = ""; $("subject").value = "";
+    $("due").value = defaultDue(); $("prio").value = "1";
+    $("submit").textContent = "Add deadline";
+    $("cancelEdit").hidden = true;
+  }
 
   function defaultDue() {
     var d = new Date(Date.now() + 86400000); d.setHours(23, 59, 0, 0);
@@ -101,10 +125,20 @@
     e.preventDefault();
     var title = $("title").value.trim(), due = new Date($("due").value).getTime();
     if (!title || !isFinite(due)) { say("Add a title and a valid date."); return; }
-    items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: title, subject: $("subject").value.trim(), due: due, prio: Number($("prio").value) === 2 ? 2 : 1, done: false });
+    var subject = $("subject").value.trim(), prio = Number($("prio").value) === 2 ? 2 : 1;
+    if (editingId) {
+      var item = items.find(function (x) { return x.id === editingId; });
+      if (item) { item.title = title; item.subject = subject; item.due = due; item.prio = prio; }
+      var was = title;
+      stopEdit(); save(); render();
+      say("Saved: " + was); $("title").focus();
+      return;
+    }
+    items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: title, subject: subject, due: due, prio: prio, done: false });
     save(); $("title").value = ""; $("due").value = defaultDue(); render();
     say("Added: " + title); $("title").focus();
   };
+  $("cancelEdit").onclick = function () { stopEdit(); say("Edit cancelled."); $("title").focus(); };
 
   $("clear").onclick = function () {
     var n = items.filter(function (i) { return i.done; }).length;

@@ -11,6 +11,7 @@ A small deadline tracker I built for students. Add an assignment, a lab report o
 - "Next up" card with a big countdown for your most urgent deadline
 - Groups: Overdue, Today, This week, Later, Done
 - Filter by subject, mark things done, mark a deadline as high priority
+- Edit a deadline in place (the pencil on each row) when the date or title was wrong
 - Export and import a JSON backup
 - Press `/` to jump to the title box
 
